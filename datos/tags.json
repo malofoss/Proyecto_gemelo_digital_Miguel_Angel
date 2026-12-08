@@ -1,0 +1,28 @@
+{
+  "_nota": "Catálogo de señales (tags) del gemelo Z400. Es la fuente única de nombres, unidades y rangos: el conector lo lee para asignar K, y la maqueta enlaza cada elemento con sus tags. Plantilla: anexo 10.2 de la guía.",
+  "version": "1.0",
+  "margen_fuera_rango": 0.10,
+  "codigos_q": {
+    "0": "Comunicación correcta: el dato llegó en tiempo útil (retraso <= 120 s)",
+    "1": "Fallo en el camino: el dato llegó diferido (retraso > 120 s, p. ej. guardado sin cobertura por OwnTracks) o por una vía degradada"
+  },
+  "codigos_k": {
+    "0": "Correcto",
+    "1": "No inicializado: el campo no viene en el mensaje",
+    "20": "Fallo de sensor: precisión GPS peor que el umbral",
+    "30": "Fuera de rango superior (máximo + 10 %)",
+    "40": "Fuera de rango inferior (mínimo - 10 %)",
+    "50": "Incoherente: salto de posición imposible o marca temporal en el futuro"
+  },
+  "tags": [
+    {"tag": "Z400.GPS.latitud",   "tipo": "FLOAT", "unidad": "deg",  "min": -90,  "max": 90,   "campo_owntracks": "lat",  "elemento": "Z400.SENS.MOVIL", "periodo": "por cambio (1-10 s en marcha)", "sentido": "lectura", "descripcion": "Latitud WGS84 del móvil del piloto"},
+    {"tag": "Z400.GPS.longitud",  "tipo": "FLOAT", "unidad": "deg",  "min": -180, "max": 180,  "campo_owntracks": "lon",  "elemento": "Z400.SENS.MOVIL", "periodo": "por cambio (1-10 s en marcha)", "sentido": "lectura", "descripcion": "Longitud WGS84 del móvil del piloto"},
+    {"tag": "Z400.GPS.altitud",   "tipo": "FLOAT", "unidad": "m",    "min": -50,  "max": 3000, "campo_owntracks": "alt",  "elemento": "Z400.SENS.MOVIL", "periodo": "por cambio", "sentido": "lectura", "descripcion": "Altitud sobre el nivel del mar"},
+    {"tag": "Z400.GPS.velocidad", "tipo": "FLOAT", "unidad": "km/h", "min": 0,    "max": 190,  "campo_owntracks": "vel",  "elemento": "Z400.SENS.MOVIL", "periodo": "por cambio", "sentido": "lectura", "descripcion": "Velocidad sobre el suelo medida por el GPS (la Z400 no pasa de unos 190 km/h)"},
+    {"tag": "Z400.GPS.rumbo",     "tipo": "FLOAT", "unidad": "deg",  "min": 0,    "max": 360,  "campo_owntracks": "cog",  "elemento": "Z400.SENS.MOVIL", "periodo": "por cambio", "sentido": "lectura", "descripcion": "Rumbo sobre el suelo desde el norte"},
+    {"tag": "Z400.GPS.precision", "tipo": "FLOAT", "unidad": "m",    "min": 0,    "max": 50,   "campo_owntracks": "acc",  "elemento": "Z400.SENS.MOVIL", "periodo": "por cambio", "sentido": "lectura", "descripcion": "Radio de precisión horizontal. Por encima de 50 m la posición no se usa (K=20)"},
+    {"tag": "Z400.MOVIL.bateria", "tipo": "INTEGER", "unidad": "%",  "min": 0,    "max": 100,  "campo_owntracks": "batt", "elemento": "Z400.SENS.MOVIL", "periodo": "por cambio", "sentido": "lectura", "descripcion": "Batería del móvil (salud del sensor)"},
+    {"tag": "Z400.ENLACE.retraso", "tipo": "FLOAT", "unidad": "s",   "min": 0,    "max": 604800,  "campo_owntracks": null,   "elemento": "Z400.SENS.MOVIL", "periodo": "por mensaje", "sentido": "lectura", "descripcion": "Diferencia entre la recepción en el conector y la marca temporal de la medida. Más de 120 s da Q=1; el rango (una semana) solo descarta relojes absurdos"},
+    {"tag": "GD.Z400.recomendacion", "tipo": "STRING", "unidad": "-", "min": null, "max": null, "campo_owntracks": null, "elemento": "Z400", "periodo": "por evento", "sentido": "escritura (lista blanca)", "descripcion": "Recomendación del gemelo al propietario, con los datos en que se basa"}
+  ]
+}

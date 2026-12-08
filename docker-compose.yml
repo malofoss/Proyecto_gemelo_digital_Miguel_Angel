@@ -1,0 +1,124 @@
+# Gemelo digital de la Kawasaki Z400: despliegue completo con un solo comando.
+#
+#   docker compose up -d --build                 arranca broker, conector, gemelo y dashboard (en ese orden)
+#   docker compose --profile demo run --rm simulador --modo vivo --desde-km 20 --hasta-km 23
+#   docker compose stop                          parada ordenada (cada servicio cierra su conexión)
+#   docker compose down                          borra los contenedores (los datos quedan en ./runtime y ./datos)
+#
+# Dashboard: http://localhost:8501 · Conector (API y OwnTracks HTTP): http://localhost:8081 · Gemelo: http://localhost:8082
+name: gemelo-z400
+
+x-python: &python
+  build: .
+  image: gemelo-z400:0.2.0
+  restart: unless-stopped
+  environment: &entorno
+    MQTT_HOST: mosquitto
+    MQTT_PORT: "1883"
+    GD_USUARIO: ${GD_USUARIO:-miguel}
+    TZ: UTC
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    entrypoint: ["/bin/sh", "/mosquitto/config/entrypoint.sh"]
+    environment:
+      MQTT_PASS_CONECTOR: ${MQTT_PASS_CONECTOR:-conector-dev-2026}
+      MQTT_PASS_GEMELO: ${MQTT_PASS_GEMELO:-gemelo-dev-2026}
+      MQTT_PASS_SIMULADOR: ${MQTT_PASS_SIMULADOR:-simulador-dev-2026}
+      MQTT_PASS_MOVIL: ${MQTT_PASS_MOVIL:-movil-dev-2026}
+      MQTT_PASS_ADMIN: ${MQTT_PASS_ADMIN:-admin-dev-2026}
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/entrypoint.sh:/mosquitto/config/entrypoint.sh:ro
+      - mosquitto_datos:/mosquitto/data
+    ports:
+      - "1883:1883"   # el móvil (OwnTracks en modo MQTT) entra por aquí desde la wifi de casa
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h localhost -u admin -P \"$$MQTT_PASS_ADMIN\" -t uie/salud -m ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  conector:
+    <<: *python
+    command: ["python", "-m", "servicios.conector"]
+    environment:
+      <<: *entorno
+      GD_RUNTIME: /app/runtime/conector
+      MQTT_PASS_CONECTOR: ${MQTT_PASS_CONECTOR:-conector-dev-2026}
+      HTTP_USER_MOVIL: ${HTTP_USER_MOVIL:-movil}
+      HTTP_PASS_MOVIL: ${HTTP_PASS_MOVIL:-movil-dev-2026}
+      CONECTOR_PUERTO: "8081"
+    volumes:
+      - ./runtime/conector:/app/runtime/conector   # lago de datos (JSONL) e histórico (SQLite): solo el conector escribe aquí
+      - ./datos:/app/datos:ro
+    ports:
+      - "8081:8081"
+    depends_on:
+      mosquitto: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8081/api/salud', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gemelo:
+    <<: *python
+    command: ["python", "-m", "servicios.gemelo"]
+    environment:
+      <<: *entorno
+      GD_RUNTIME: /app/runtime/gemelo
+      MQTT_PASS_GEMELO: ${MQTT_PASS_GEMELO:-gemelo-dev-2026}
+      CONECTOR_URL: http://conector:8081
+      GEMELO_PUERTO: "8082"
+      GEMELO_CIERRE_S: ${GEMELO_CIERRE_S:-600}
+    volumes:
+      - ./runtime/gemelo:/app/runtime/gemelo       # viajes, alertas y estado calculado: solo el gemelo escribe aquí
+      - ./datos:/app/datos:ro
+    ports:
+      - "8082:8082"
+    depends_on:
+      conector: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8082/api/salud', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    <<: *python
+    command: ["streamlit", "run", "app.py", "--server.headless", "true", "--server.address", "0.0.0.0",
+              "--server.port", "8501", "--browser.gatherUsageStats", "false"]
+    environment:
+      <<: *entorno
+      GD_API_CONECTOR: http://conector:8081
+      GD_API_GEMELO: http://gemelo:8082
+      TZ: Europe/Madrid
+    volumes:
+      - ./datos:/app/datos                         # lecturas, mantenimientos y repostajes que introduce el propietario
+    ports:
+      - "8501:8501"
+    depends_on:
+      gemelo: {condition: service_healthy}
+
+  simulador:
+    <<: *python
+    profiles: ["demo"]
+    restart: "no"
+    entrypoint: ["python", "-m", "servicios.simulador"]
+    command: ["--modo", "vivo"]
+    environment:
+      <<: *entorno
+      MQTT_PASS_SIMULADOR: ${MQTT_PASS_SIMULADOR:-simulador-dev-2026}
+      HTTP_USER_MOVIL: ${HTTP_USER_MOVIL:-movil}
+      HTTP_PASS_MOVIL: ${HTTP_PASS_MOVIL:-movil-dev-2026}
+    volumes:
+      - ./datos:/app/datos:ro
+    depends_on:
+      mosquitto: {condition: service_healthy}
+
+volumes:
+  mosquitto_datos:

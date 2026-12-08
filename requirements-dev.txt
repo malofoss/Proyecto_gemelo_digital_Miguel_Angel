@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest==9.1.1
+amqtt==0.12.2   # broker MQTT en Python para las pruebas de integración sin Docker

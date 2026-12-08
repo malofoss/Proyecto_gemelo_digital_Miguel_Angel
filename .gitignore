@@ -1,0 +1,27 @@
+# Entornos y cachés
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Datos generados en ejecución (lago, histórico, estado vivo)
+runtime/
+*.sqlite
+*.sqlite-journal
+*.db
+
+# Secretos (las contraseñas de ejemplo van en .env.example)
+.env
+mosquitto/passwd
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Copias de seguridad locales
+copias/
+
+# Resultados de las pruebas (se regeneran)
+tests/resultados/

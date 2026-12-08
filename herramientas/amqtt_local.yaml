@@ -1,0 +1,8 @@
+# Broker MQTT en Python para ejecutar el gemelo sin Docker (solo en este ordenador, sin usuarios)
+listeners:
+  default:
+    type: tcp
+    bind: 127.0.0.1:1883
+plugins:
+  amqtt.plugins.authentication.AnonymousAuthPlugin:
+    allow_anonymous: true

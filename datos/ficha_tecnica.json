@@ -1,0 +1,65 @@
+{
+  "_nota": "Ficha técnica de la Kawasaki Z400 (modelo 2019-2022, Euro 4). Los valores marcados con 'verificar' hay que contrastarlos con el manual del propietario o el de taller antes de la entrega.",
+  "modelo": "Kawasaki Z400 (ER400D) ABS",
+  "motor": {
+    "cilindrada_cc": 399,
+    "tipo": "Bicilíndrico en paralelo, 4T, DOHC, 8 válvulas, refrigeración líquida",
+    "potencia_max_kw": 33.0,
+    "rpm_potencia_max": 10000,
+    "par_max_nm": 38.0,
+    "rpm_par_max": 8000,
+    "rpm_ralenti": 1300,
+    "rpm_corte": 12500,
+    "curva_par": {
+      "_fuente": "Curva aproximada que pasa por el par y la potencia máximos oficiales (verificar con un banco de potencia publicado)",
+      "rpm": [1300, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 11000, 12000, 12500],
+      "par_nm": [20.0, 24.0, 28.0, 31.0, 33.5, 35.5, 37.0, 38.0, 36.0, 31.5, 27.5, 23.5, 21.0]
+    }
+  },
+  "transmision": {
+    "_fuente": "Relaciones de la plataforma Ninja 400 / Z400 (verificar con el manual de taller)",
+    "primaria": 2.029,
+    "final": 2.929,
+    "marchas": [2.929, 2.056, 1.619, 1.333, 1.154, 1.037],
+    "rendimiento": 0.90
+  },
+  "chasis": {
+    "masa_orden_marcha_kg": 167,
+    "deposito_l": 14,
+    "neumatico_delantero": "110/70-17",
+    "neumatico_trasero": "150/60-17",
+    "radio_rueda_trasera_m": 0.306,
+    "distancia_ejes_mm": 1370,
+    "reparto_frenada_delantero": 0.70
+  },
+  "aerodinamica_y_rodadura": {
+    "_fuente": "Valores típicos de la literatura para una naked con piloto erguido (Cossalter, Motorcycle Dynamics)",
+    "CdA_m2": 0.50,
+    "Crr": 0.018,
+    "densidad_aire": 1.20
+  },
+  "consumo": {
+    "homologado_l_100km": 4.0,
+    "_fuente_homologado": "verificar (ficha WMTC del fabricante)",
+    "rendimiento_indicado": 0.33,
+    "densidad_gasolina_kg_l": 0.745,
+    "pci_gasolina_mj_kg": 43.0
+  },
+  "piloto": {
+    "masa_kg": 75
+  },
+  "mantenimiento": {
+    "_fuente": "Tabla de mantenimiento periódico de la Z400 (ER400D) según el manual del propietario, recogida en maintenanceschedule.com: aceite y filtro cada 12.000 km o 1 año; bujías 12.000 km; válvulas 24.000 km; líquido de frenos 24.000 km o 2 años; refrigerante 36.000 km o 3 años (los latiguillos de freno, cada 4 años). Neumáticos, pastillas y kit: estimaciones de mercado, a verificar.",
+    "aceite_filtro":      {"nombre": "Aceite y filtro",          "km": 12000, "meses": 12,  "factor": null},
+    "revision_general":   {"nombre": "Revisión general",         "km": 12000, "meses": 12,  "factor": null},
+    "neumatico_del":      {"nombre": "Neumático delantero",      "km": 18000, "meses": 72,  "aviso_meses": 60, "factor": "neumatico"},
+    "neumatico_tras":     {"nombre": "Neumático trasero",        "km": 12000, "meses": 72,  "aviso_meses": 60, "factor": "neumatico"},
+    "pastillas_del":      {"nombre": "Pastillas delanteras",     "km": 20000, "meses": null, "factor": "frenos"},
+    "pastillas_tras":     {"nombre": "Pastillas traseras",       "km": 25000, "meses": null, "factor": "frenos"},
+    "kit_transmision":    {"nombre": "Kit de transmisión",       "km": 25000, "meses": null, "factor": "cadena"},
+    "liquido_frenos":     {"nombre": "Líquido de frenos",        "km": 24000, "meses": 24,  "factor": null},
+    "refrigerante":       {"nombre": "Líquido refrigerante",     "km": 36000, "meses": 36,  "factor": null},
+    "bujias":             {"nombre": "Bujías",                   "km": 12000, "meses": null, "factor": null},
+    "holgura_valvulas":   {"nombre": "Holgura de válvulas",      "km": 24000, "meses": null, "factor": null}
+  }
+}

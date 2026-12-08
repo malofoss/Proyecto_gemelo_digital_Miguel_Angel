@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --ok: #2e9d58; --atencion: #e8960f; --cambiar: #d9382b; --sindatos: #8a939e; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif;
+               background: radial-gradient(ellipse at 50% 45%, #ffffff 0%, #eef2f6 55%, #dde4ec 100%); color: #1f2a36; }
+  #lienzo { position: absolute; inset: 0; }
+  svg#lineas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .punto { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+           border: 3px solid #fff; box-shadow: 0 0 0 2px currentColor, 0 0 12px currentColor; background: currentColor;
+           pointer-events: none; transition: opacity .2s; }
+  .punto::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid currentColor;
+                  opacity: .5; animation: pulso 2.2s ease-out infinite; }
+  @keyframes pulso { from { transform: scale(.5); opacity: .7; } to { transform: scale(1.4); opacity: 0; } }
+  .etiqueta { position: absolute; width: 200px; box-sizing: border-box; background: rgba(255,255,255,.96); border: 1px solid #d5dde6;
+              border-left: 4px solid currentColor; border-radius: 8px; padding: 6px 9px 7px; font-size: 11.5px;
+              box-shadow: 0 2px 10px rgba(30,45,60,.12); cursor: pointer; transition: opacity .2s; }
+  .etiqueta:hover { box-shadow: 0 4px 16px rgba(30,45,60,.22); z-index: 5; }
+  .etiqueta .cab { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .etiqueta .nom { font-weight: 700; color: #1f2a36; font-size: 12.5px; }
+  .etiqueta .pct { font-family: Consolas, "Cascadia Mono", monospace; font-weight: 700; color: currentColor; }
+  .etiqueta .barra { height: 4px; background: #e6ebf0; border-radius: 2px; margin: 4px 0 3px; overflow: hidden; }
+  .etiqueta .barra div { height: 100%; background: currentColor; }
+  .etiqueta .id { font-family: Consolas, "Cascadia Mono", monospace; color: #7a8796; font-size: 10.5px; display: none; margin-top: 2px; }
+  .etiqueta .cambio { color: #3b4a5a; }
+  .etiqueta .rec { color: #1f2a36; margin-top: 3px; display: none; }
+  .etiqueta.con-rec .rec { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .etiqueta .base { color: #6b7886; font-style: italic; margin-top: 2px; display: none; }
+  .etiqueta.abierta .rec, .etiqueta.abierta .base, .etiqueta.abierta .id { display: block; -webkit-line-clamp: unset; }
+  .etiqueta.abierta { z-index: 6; }
+  #cabecera { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); text-align: center; pointer-events: none; }
+  #cabecera h1 { margin: 0; font-size: 15px; font-weight: 700; }
+  #cabecera div { font-size: 12px; color: #5b6876; }
+  #botones { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 8px;
+             font-size: 12px; align-items: center; background: rgba(255,255,255,.85); padding: 6px 10px;
+             border-radius: 10px; border: 1px solid #d5dde6; }
+  #botones button { background: #fff; border: 1px solid #c6d0da; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  #botones button:hover { border-color: #5b8bd6; }
+  #botones label { display: flex; gap: 4px; align-items: center; cursor: pointer; }
+  .leyenda { display: flex; gap: 10px; color: #5b6876; }
+  .leyenda span::before { content: "●"; margin-right: 3px; }
+  #error { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="lienzo"></div>
+<svg id="lineas"></svg>
+<div id="capa"></div>
+<div id="cabecera"><h1 id="titulo"></h1><div id="subtitulo"></div></div>
+<div id="botones">
+  <button id="reset">⟲ Vista inicial</button>
+  <label><input id="girar" type="checkbox"> Girar solo</label>
+  <label><input id="soloAtencion" type="checkbox"> Solo lo pendiente</label>
+  <span class="leyenda"><span style="color:var(--ok)">ok</span><span style="color:var(--atencion)">atención</span><span style="color:var(--cambiar)">cambiar</span><span style="color:var(--sindatos)">sin datos</span></span>
+</div>
+<div id="error">No se ha podido iniciar la vista 3D (WebGL o conexión para cargar three.js).</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const D = __DATOS__;
+const $ = (id) => document.getElementById(id);
+const COLOR = { ok: "#2e9d58", "atención": "#e8960f", cambiar: "#d9382b", "sin datos": "#8a939e" };
+$("titulo").textContent = D.titulo;
+$("subtitulo").textContent = D.subtitulo;
+
+// ---------- Escena ----------
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+catch (e) { $("error").style.display = "flex"; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+$("lienzo").appendChild(renderer.domElement);
+
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
+const controles = new OrbitControls(camara, renderer.domElement);
+controles.enableDamping = true;
+controles.minDistance = 1.6;
+controles.maxDistance = 9;
+controles.maxPolarAngle = Math.PI * 0.49;  // no se mete bajo el suelo
+controles.autoRotateSpeed = 1.2;
+const VISTA = { pos: new THREE.Vector3(2.4, 1.35, 3.6), obj: new THREE.Vector3(0, 0.55, 0) };
+function vistaInicial() { camara.position.copy(VISTA.pos); controles.target.copy(VISTA.obj); controles.update(); }
+vistaInicial();
+
+escena.add(new THREE.HemisphereLight(0xffffff, 0xb9c4d0, 1.4));
+const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+sol.position.set(3, 6, 4);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 20 });
+sol.shadow.radius = 6;
+escena.add(sol);
+const contra = new THREE.DirectionalLight(0xdde8ff, 0.8);
+contra.position.set(-4, 3, -3);
+escena.add(contra);
+const suelo = new THREE.Mesh(new THREE.CircleGeometry(3, 64), new THREE.ShadowMaterial({ opacity: 0.18 }));
+suelo.rotation.x = -Math.PI / 2;
+suelo.receiveShadow = true;
+escena.add(suelo);
+
+const moto = new THREE.Group();
+escena.add(moto);
+
+// ---------- Puntos de anclaje de cada componente ----------
+// Posición relativa: t = 0 en el eje trasero y 1 en el delantero; h = altura en metros; l = lateral.
+const ANCLAJES = Object.assign({
+  neumatico_del:   { t: 1.00, h: "rd2", l: 0.0, rueda: "del", sobre: 0.55 },
+  neumatico_tras:  { t: 0.00, h: "rt2", l: 0.0, rueda: "tras", sobre: 0.55 },
+  pastillas_del:   { t: 0.97, h: "rd1", l: 0.11 },
+  pastillas_tras:  { t: 0.04, h: "rt1", l: -0.10 },
+  liquido_frenos:  { t: 0.86, h: 1.02, l: 0.18 },
+  kit_transmision: { t: 0.18, h: "rt1", l: 0.11 },
+  aceite_filtro:   { t: 0.62, h: 0.26, l: 0.06 },
+  bujias:          { t: 0.62, h: 0.70, l: 0.0 },
+  holgura_valvulas:{ t: 0.57, h: 0.62, l: 0.09 },
+  refrigerante:    { t: 0.76, h: 0.58, l: 0.0 },
+  revision_general:{ t: 0.38, h: 0.86, l: 0.0 },
+}, (D.modelo && D.modelo.anclajes) || {});
+
+let ejes = { del: [0.68, 0.30, 0], tras: [-0.69, 0.30, 0] };  // por defecto (moto de formas básicas)
+const puntos3D = {};
+function calcularAnclajes() {
+  for (const [k, a] of Object.entries(ANCLAJES)) {
+    const x = ejes.tras[0] + a.t * (ejes.del[0] - ejes.tras[0]);
+    const rd = ejes.del[1], rt = ejes.tras[1];
+    const alt = { rd1: rd, rd2: rd * 2 * (a.sobre || 1), rt1: rt, rt2: rt * 2 * (a.sobre || 1) };
+    let y = typeof a.h === "string" ? alt[a.h] : a.h;
+    let xx = x;
+    if (a.rueda) {  // banda de rodadura, arriba y hacia fuera
+      const e = ejes[a.rueda], r = e[1];
+      // Sobre la banda de rodadura: la delantera por delante y abajo (el guardabarros tapa la parte de arriba)
+      xx = e[0] + (a.rueda === "del" ? 0.88 : -0.74) * r;
+      y = e[1] + (a.rueda === "del" ? -0.42 : 0.74) * r;
+    }
+    const zc = a.rueda ? ejes[a.rueda][2] : (ejes.del[2] + ejes.tras[2]) / 2;
+    puntos3D[k] = new THREE.Vector3(xx, y, zc + a.l);
+  }
+}
+
+// ---------- Moto de formas básicas si no hay modelo ----------
+function motoBasica() {
+  const m = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.3 });
+  const rueda = (x) => {
+    const g = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 16, 48), m(0x1d1d1d));
+    g.position.set(x, 0.30, 0); g.castShadow = true; moto.add(g);
+  };
+  rueda(0.68); rueda(-0.69);
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.32, 0.3), m(0x4fa82a));
+  cuerpo.position.set(0.05, 0.72, 0); cuerpo.castShadow = true; moto.add(cuerpo);
+  const motor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.34), m(0x2b2f35));
+  motor.position.set(0.15, 0.42, 0); motor.castShadow = true; moto.add(motor);
+}
+
+// ---------- Modelo glTF ----------
+if (D.modelo) {
+  new GLTFLoader().load(window.parent.location.origin + D.modelo.url, (gltf) => {
+    const obj = gltf.scene;
+    let caja = new THREE.Box3().setFromObject(obj), tam = caja.getSize(new THREE.Vector3());
+    if (tam.z > tam.x) obj.rotation.y = Math.PI / 2;
+    obj.rotation.y += ((D.modelo.girar_grados || 0) * Math.PI) / 180;
+    obj.updateMatrixWorld(true);
+    caja = new THREE.Box3().setFromObject(obj); tam = caja.getSize(new THREE.Vector3());
+    obj.scale.multiplyScalar((D.modelo.largo_m || 1.99) / tam.x);
+    obj.updateMatrixWorld(true);
+    caja = new THREE.Box3().setFromObject(obj);
+    const c = caja.getCenter(new THREE.Vector3());
+    obj.position.sub(new THREE.Vector3(c.x, caja.min.y, c.z));
+    obj.updateMatrixWorld(true);
+    const nuevos = D.modelo.materiales || {};
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.receiveShadow = true;
+      for (const mt of [].concat(o.material)) if (nuevos[mt.name]) { mt.map = null; mt.color.set(nuevos[mt.name]); mt.needsUpdate = true; }
+    });
+    // Ejes de las ruedas a partir de los puntos que tocan el suelo
+    const v = new THREE.Vector3(), del = [], tras = [];
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
+        if (v.y < 0.03) (v.x > 0 ? del : tras).push([v.x, v.z]);
+      }
+    });
+    const media = (a, i) => a.reduce((s, p) => s + p[i], 0) / Math.max(a.length, 1);
+    if (del.length && tras.length) {
+      ejes = { del: [media(del, 0), D.modelo.radio_del || 0.295, media(del, 1)],
+               tras: [media(tras, 0), D.modelo.radio_tras || 0.305, media(tras, 1)] };
+    }
+    // Ruedas en negro aunque compartan material con la carrocería
+    if (D.modelo.oscurecer_ruedas) {
+      const eD = ejes.del, eT = ejes.tras;
+      obj.traverse((o) => {
+        if (!o.isMesh || ![].concat(o.material).some((mt) => nuevos[mt.name])) return;
+        const geo = o.geometry.clone(), pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+        for (let k = 0; k < pos.count; k++) {
+          v.fromBufferAttribute(pos, k).applyMatrix4(o.matrixWorld);
+          const r = (Math.abs(v.z - eD[2]) < 0.13 && Math.hypot(v.x - eD[0], v.y - eD[1]) < eD[1] + 0.02) ||
+                    (Math.abs(v.z - eT[2]) < 0.13 && Math.hypot(v.x - eT[0], v.y - eT[1]) < eT[1] + 0.02);
+          col.fill(r ? 0.08 : 1, 3 * k, 3 * k + 3);
+        }
+        geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+        o.geometry = geo;
+        for (const mt of [].concat(o.material)) { mt.vertexColors = true; mt.needsUpdate = true; }
+      });
+    }
+    moto.clear();
+    moto.add(obj);
+    calcularAnclajes();
+  }, undefined, (err) => { console.warn("Sin modelo 3D, uso formas básicas", err); motoBasica(); calcularAnclajes(); });
+} else { motoBasica(); calcularAnclajes(); }
+calcularAnclajes();
+
+// ---------- Etiquetas ----------
+const fmtFecha = (s) => s ? s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4) : "—";
+const fmtKm = (k) => k == null ? "" : " · " + Math.round(k).toLocaleString("es-ES") + " km";
+const capa = $("capa"), svg = $("lineas");
+const items = [];
+for (const c of D.componentes) {
+  if (!ANCLAJES[c.clave]) continue;
+  const color = COLOR[c.nivel] || COLOR["sin datos"];
+  const punto = document.createElement("div");
+  punto.className = "punto"; punto.style.color = color;
+  const et = document.createElement("div");
+  et.className = "etiqueta";  // compacta: nombre, % y cambio previsto; el resto, al hacer clic
+  et.style.color = color;
+  const pct = c.desgaste_pct == null ? "—" : Math.round(c.desgaste_pct) + " %";
+  const cambio = c.nivel === "sin datos" ? "Cambio previsto: <b>sin datos</b>"
+    : `Cambio previsto: <b>${fmtFecha(c.fecha_prevista)}</b>${fmtKm(c.km_previstos)}`;
+  et.innerHTML = `<div class="cab"><span class="nom">${c.componente}</span><span class="pct">${pct}</span></div>
+    <div class="barra"><div style="width:${Math.min(100, c.desgaste_pct || 0)}%"></div></div>
+    <div class="cambio">${cambio}</div>
+    <div class="id">${c.elemento || ""} · por ${c.motivo || "—"}</div>
+    <div class="rec">${c.recomendacion || "Sin acciones pendientes."}</div>
+    <div class="base">${c.basado_en ? "Basado en: " + c.basado_en : (c.nota || "")}</div>`;
+  et.onclick = () => et.classList.toggle("abierta");
+  const linea = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+  linea.setAttribute("fill", "none"); linea.setAttribute("stroke", "#7d8a98"); linea.setAttribute("stroke-width", "1.2");
+  svg.appendChild(linea);
+  capa.append(punto, et);
+  items.push({ c, punto, et, linea, pendiente: c.nivel !== "ok" });
+}
+
+// Reparte las etiquetas en dos columnas (izquierda y derecha), ordenadas por la altura de su punto,
+// para que no se pisen al girar la moto.
+const ray = new THREE.Raycaster(), tmp = new THREE.Vector3();
+function colocar(w, h) {
+  if (w < 480 || h < 300) return;  // primer fotograma, iframe aún sin tamaño
+  const margen = 10, ancho = 200, cols = { izq: [], der: [] };
+  const soloPend = $("soloAtencion").checked;
+  for (const it of items) {
+    const p3 = puntos3D[it.c.clave];
+    const visible = !!p3 && (!soloPend || it.pendiente);
+    it.punto.style.display = it.et.style.display = visible ? "" : "none";
+    it.linea.style.display = visible ? "" : "none";
+    if (!visible) continue;
+    tmp.copy(p3).project(camara);
+    it.sx = (tmp.x * 0.5 + 0.5) * w; it.sy = (-tmp.y * 0.5 + 0.5) * h;
+    // ¿Lo tapa la propia moto?
+    const dir = p3.clone().sub(camara.position), dist = dir.length();
+    ray.set(camara.position, dir.normalize());
+    const choque = ray.intersectObject(moto, true)[0];
+    const tapado = choque && choque.distance < dist - 0.2;  // los puntos van dentro de las piezas: solo cuenta lo que tapa de verdad
+    it.punto.style.opacity = tapado ? 0.35 : 1;
+    it.et.style.opacity = tapado ? 0.8 : 1;
+    it.punto.style.left = it.sx + "px"; it.punto.style.top = it.sy + "px";
+    (it.sx < w / 2 ? cols.izq : cols.der).push(it);
+  }
+  // Si una columna no cabe, pasa a la otra las etiquetas de los puntos más cercanos al centro
+  const arriba = 52, abajo = h - 56, cabe = (l) => l.reduce((s, it) => s + (it.et.offsetHeight || 60) + 8, 0) <= abajo - arriba;
+  for (const [a, b] of [["izq", "der"], ["der", "izq"]]) {
+    while (!cabe(cols[a]) && cols[a].length > cols[b].length) {
+      cols[a].sort((p, q) => Math.abs(p.sx - w / 2) - Math.abs(q.sx - w / 2));
+      cols[b].push(cols[a].shift());
+    }
+  }
+  for (const [lado, lista] of Object.entries(cols)) {
+    lista.sort((a, b) => a.sy - b.sy);
+    const alturas = lista.map((it) => it.et.offsetHeight || 60);
+    const y = lista.map((it, i) => it.sy - alturas[i] / 2);
+    for (let i = 0; i < y.length; i++) y[i] = Math.max(y[i], i ? y[i - 1] + alturas[i - 1] + 8 : arriba);
+    for (let i = y.length - 1; i >= 0; i--) {
+      const lim = i < y.length - 1 ? y[i + 1] - alturas[i] - 8 : abajo - alturas[i];
+      y[i] = Math.max(arriba, Math.min(y[i], lim));
+    }
+    lista.forEach((it, i) => {
+      const x = lado === "izq" ? margen : w - margen - ancho;
+      it.et.style.left = x + "px"; it.et.style.top = y[i] + "px";
+      const ax = lado === "izq" ? x + ancho : x, ay = y[i] + Math.min(alturas[i] / 2, 22);
+      const codo = lado === "izq" ? ax + 16 : ax - 16;
+      it.linea.setAttribute("points", `${ax},${ay} ${codo},${ay} ${it.sx},${it.sy}`);
+    });
+  }
+}
+
+// ---------- Bucle ----------
+$("reset").onclick = () => { $("girar").checked = false; controles.autoRotate = false; vistaInicial(); };
+$("girar").onchange = (e) => (controles.autoRotate = e.target.checked);
+function tamano() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  renderer.domElement.style.width = w + "px"; renderer.domElement.style.height = h + "px";
+  camara.aspect = w / h; camara.updateProjectionMatrix();
+}
+addEventListener("resize", tamano);
+tamano();
+renderer.setAnimationLoop(() => {
+  controles.update();
+  renderer.render(escena, camara);
+  colocar(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

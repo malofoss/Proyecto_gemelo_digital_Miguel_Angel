@@ -1,0 +1,43 @@
+{
+  "_nota": "Maqueta digital de la Z400: estructura jerárquica (activo → sistema → equipo → componente sustituible) con un identificador único por elemento. Cada elemento enlaza sus tags, su clave de mantenimiento, los modelos que lo explican y, si lo hay, su objeto en el visor 3D. Los campos 'verificar' están pendientes de comprobar con la documentación de la moto.",
+  "version": "1.0",
+  "id": "Z400",
+  "nombre": "Kawasaki Z400 ABS (ER400D)",
+  "configuracion_as_built": {
+    "matriculacion": "2020-12-15",
+    "numero_bastidor": "verificar (ficha técnica del vehículo; no se publica en el repositorio)",
+    "version_ecu": "verificar",
+    "neumaticos_montados": "Originales de fábrica (verificar marca y modelo en el flanco)",
+    "modelo_3d": {"archivo": "static/modelos/z1000.glb", "formato": "glTF 2.0 binario", "nota": "Modelo Z1000 2014 de EmanuelRestrepoVelez (CC BY 4.0) usado como sustituto geométrico; no es una Z400"}
+  },
+  "hijos": [
+    {"id": "Z400.MOTOR", "nombre": "Motor", "tipo": "sistema", "modelos": ["MOD-001"], "hijos": [
+      {"id": "Z400.MOTOR.BLOQUE", "nombre": "Bicilíndrico 399 cc", "tipo": "equipo", "atributos": {"potencia_kw": 33.0, "par_nm": 38.0}, "modelos": ["MOD-001"]},
+      {"id": "Z400.MOTOR.ACEITE", "nombre": "Aceite y filtro", "tipo": "componente", "mantenimiento": "aceite_filtro", "modelos": ["MOD-002"]},
+      {"id": "Z400.MOTOR.BUJIAS", "nombre": "Bujías", "tipo": "componente", "mantenimiento": "bujias", "modelos": ["MOD-002"]},
+      {"id": "Z400.MOTOR.VALVULAS", "nombre": "Holgura de válvulas", "tipo": "componente", "mantenimiento": "holgura_valvulas", "modelos": ["MOD-002"]},
+      {"id": "Z400.MOTOR.REFRIGERANTE", "nombre": "Líquido refrigerante", "tipo": "componente", "mantenimiento": "refrigerante", "modelos": ["MOD-002", "MOD-003"]}
+    ]},
+    {"id": "Z400.TRANS", "nombre": "Transmisión", "tipo": "sistema", "modelos": ["MOD-001"], "hijos": [
+      {"id": "Z400.TRANS.CAMBIO", "nombre": "Caja de 6 marchas", "tipo": "equipo", "atributos": {"primaria": 2.029, "final": 2.929}, "modelos": ["MOD-001"]},
+      {"id": "Z400.TRANS.KIT", "nombre": "Kit de transmisión (cadena, piñón y corona)", "tipo": "componente", "mantenimiento": "kit_transmision", "elemento_3d": "kit_transmision", "modelos": ["MOD-002", "MOD-003"]}
+    ]},
+    {"id": "Z400.FRENOS", "nombre": "Frenos", "tipo": "sistema", "hijos": [
+      {"id": "Z400.FRENOS.PAST_DEL", "nombre": "Pastillas delanteras", "tipo": "componente", "mantenimiento": "pastillas_del", "elemento_3d": "pastillas_del", "modelos": ["MOD-002", "MOD-003"]},
+      {"id": "Z400.FRENOS.PAST_TRAS", "nombre": "Pastillas traseras", "tipo": "componente", "mantenimiento": "pastillas_tras", "elemento_3d": "pastillas_tras", "modelos": ["MOD-002", "MOD-003"]},
+      {"id": "Z400.FRENOS.LIQUIDO", "nombre": "Líquido de frenos", "tipo": "componente", "mantenimiento": "liquido_frenos", "modelos": ["MOD-002", "MOD-003"]}
+    ]},
+    {"id": "Z400.RUEDAS", "nombre": "Ruedas", "tipo": "sistema", "hijos": [
+      {"id": "Z400.RUEDAS.NEU_DEL", "nombre": "Neumático delantero 110/70-17", "tipo": "componente", "mantenimiento": "neumatico_del", "elemento_3d": "neumatico_del", "modelos": ["MOD-002", "MOD-003"]},
+      {"id": "Z400.RUEDAS.NEU_TRAS", "nombre": "Neumático trasero 150/60-17", "tipo": "componente", "mantenimiento": "neumatico_tras", "elemento_3d": "neumatico_tras", "modelos": ["MOD-002", "MOD-003"]}
+    ]},
+    {"id": "Z400.CHASIS", "nombre": "Chasis y revisión general", "tipo": "sistema", "hijos": [
+      {"id": "Z400.CHASIS.REVISION", "nombre": "Revisión general anual", "tipo": "componente", "mantenimiento": "revision_general", "modelos": ["MOD-002"]}
+    ]},
+    {"id": "Z400.SENS", "nombre": "Sensorización", "tipo": "sistema", "hijos": [
+      {"id": "Z400.SENS.MOVIL", "nombre": "iPhone del piloto con OwnTracks", "tipo": "equipo",
+       "atributos": {"app": "OwnTracks", "modo": "MQTT o HTTP, modo de seguimiento 'move'"},
+       "tags": ["Z400.GPS.latitud", "Z400.GPS.longitud", "Z400.GPS.altitud", "Z400.GPS.velocidad", "Z400.GPS.rumbo", "Z400.GPS.precision", "Z400.MOVIL.bateria", "Z400.ENLACE.retraso"]}
+    ]}
+  ]
+}

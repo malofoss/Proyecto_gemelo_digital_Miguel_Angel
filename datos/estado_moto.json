@@ -1,0 +1,29 @@
+{
+  "_nota": "Estado real de TU moto. Es lo que sincroniza el gemelo con la moto física: se actualiza desde la pestaña 'Actualizar gemelo' del dashboard.",
+  "matricula_fecha": "2020-12-15",
+  "ultima_lectura": {
+    "fecha": "2026-11-25",
+    "odometro_km": 9559,
+    "consumo_medio_km_l": 20.8,
+    "fuente": "Foto del cuadro de mandos (ODO y AV)"
+  },
+  "uso": {
+    "_nota": "Uso sobre todo en verano. km/año = 9559 km / 5,9 años.",
+    "km_anuales": 1610,
+    "estacionalidad_verano": true,
+    "mes_revision_habitual": 5
+  },
+  "componentes": {
+    "aceite_filtro":    {"fecha": "2026-05-15", "km": 8800, "supuesto": true,  "nota": "Cambio anual en la revisión de mayo. Día y km supuestos."},
+    "revision_general": {"fecha": "2026-05-15", "km": 8800, "supuesto": true,  "nota": "Revisión anual en mayo. Día y km supuestos."},
+    "neumatico_del":    {"fecha": "2020-12-15", "km": 0,    "supuesto": false, "nota": "De fábrica"},
+    "neumatico_tras":   {"fecha": "2020-12-15", "km": 0,    "supuesto": false, "nota": "De fábrica"},
+    "pastillas_del":    {"fecha": "2020-12-15", "km": 0,    "supuesto": false, "nota": "De fábrica"},
+    "pastillas_tras":   {"fecha": "2020-12-15", "km": 0,    "supuesto": false, "nota": "De fábrica"},
+    "kit_transmision":  {"fecha": "2020-12-15", "km": 0,    "supuesto": false, "nota": "De fábrica"},
+    "liquido_frenos":   {"fecha": "2024-05-07", "km": 5600, "supuesto": true,  "nota": "Cambiado en la revisión de 2024 (día y km estimados). Por el poco uso se espacia más que el plan de Kawasaki"},
+    "refrigerante":     {"fecha": "2023-05-24", "km": 4000, "supuesto": true,  "nota": "Cambiado en la revisión de 2023 (día y km estimados). Por el poco uso se espacia más que el plan de Kawasaki"},
+    "bujias":           {"fecha": "2020-12-15", "km": 0, "supuesto": true, "nota": "Se suponen de fábrica"},
+    "holgura_valvulas": {"fecha": "2020-12-15", "km": 0, "supuesto": true, "nota": "Se supone sin revisar (no toca hasta 24.000 km)"}
+  }
+}

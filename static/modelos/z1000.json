@@ -1,0 +1,13 @@
+{
+  "nombre": "Z1000 (2014) en verde",
+  "_nota": "materiales: color nuevo para cada material del modelo (se quita su textura). oscurecer_ruedas deja las ruedas en negro aunque compartan material con la carrocería. Sin eje_del/eje_tras, el visor busca los ejes a partir de los puntos de contacto con el suelo.",
+  "credito": "Modelo 3D: «Z1000 2014» de EmanuelRestrepoVelez (Sketchfab), licencia CC BY 4.0. Colores cambiados en el visor.",
+  "girar_grados": 180,
+  "largo_m": 1.99,
+  "pintar": false,
+  "oscurecer_ruedas": true,
+  "materiales": {
+    "negrobrillante": "#4fa82a",
+    "cobre": "#4fa82a"
+  }
+}

@@ -1,0 +1,29 @@
+# Lista de control de acceso: lectura de todo lo necesario, escritura solo en lo que le toca a cada uno.
+
+# Conector: recibe del móvil y del simulador; publica las muestras normalizadas
+user conector
+topic read owntracks/#
+topic read uie/+/z400/telemetry
+topic write uie/+/z400/tags
+topic readwrite uie/+/z400/sistema/conector
+
+# Gemelo: lee las muestras; publica recomendación, alertas y viajes (lista blanca de escritura)
+user gemelo
+topic read uie/+/z400/tags
+topic readwrite uie/+/z400/gd/#
+topic readwrite uie/+/z400/sistema/gemelo
+
+# Simulador del activo: solo publica telemetría
+user simulador
+topic write uie/+/z400/telemetry
+topic readwrite uie/+/z400/sistema/simulador
+
+# Móvil del piloto (OwnTracks): publica su posición y lee la recomendación del gemelo
+user movil
+topic readwrite owntracks/#
+topic read uie/+/z400/gd/recomendacion
+
+# Administrador (depuración con MQTTX y comprobación de salud)
+user admin
+topic readwrite #
+topic read $SYS/#
